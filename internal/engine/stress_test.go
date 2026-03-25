@@ -16,12 +16,12 @@ func TestEngine_StressConcurrency(t *testing.T) {
 	}
 	defer database.Conn.Close()
 	defer os.Remove(tmpDB)
-	
+
 	scorer := NewScorer(database)
-	
+
 	var wg sync.WaitGroup
 	numRequests := 100
-	
+
 	for i := 0; i < numRequests; i++ {
 		wg.Add(1)
 		go func(id int) {
@@ -31,6 +31,6 @@ func TestEngine_StressConcurrency(t *testing.T) {
 			_, _ = scorer.CalculateScore(creator, mint, nil)
 		}(i)
 	}
-	
+
 	wg.Wait()
 }

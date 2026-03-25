@@ -9,30 +9,30 @@ import (
 func TestEngine_Smoke(t *testing.T) {
 	database, _ := db.InitDB(":memory:")
 	defer database.Conn.Close()
-	
+
 	cfg := &config.Config{OWNER_ID: "owner-1"}
 	scorer := NewScorer(database)
 	executor := NewExecutor(cfg, database)
-	
+
 	// Setup Gold Creator and Alpha Buyers
 	database.Conn.Exec("INSERT INTO creators (creator_address, success_count, is_gold) VALUES ('GoldCreator', 10, TRUE)")
 	database.Conn.Exec("INSERT INTO alpha_wallets (wallet_address) VALUES ('Alpha1'), ('Alpha2'), ('Alpha3'), ('Alpha4')")
-	
+
 	// Simulate Mint Event
 	creator := "GoldCreator"
 	mint := "MoonToken_123"
 	alphas := []string{"Alpha1", "Alpha2", "Alpha3", "Alpha4"}
-	
+
 	score, _ := scorer.CalculateScore(creator, mint, alphas)
 	if score < 80 {
 		t.Errorf("expected high score (>= 80), got %d", score)
 	}
-	
+
 	err := executor.ExecuteBuy(mint, score)
 	if err != nil {
 		t.Errorf("smoke test buy failed: %v", err)
 	}
-	
+
 	// Verify trade
 	var count int
 	err = database.Conn.QueryRow("SELECT COUNT(*) FROM trades").Scan(&count)

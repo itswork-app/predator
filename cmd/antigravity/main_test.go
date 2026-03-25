@@ -31,13 +31,13 @@ func TestHandleEvent(t *testing.T) {
 
 	// Migration event
 	HandleEvent(ingestor.Event{IsMigration: true, MintAddress: "M1", Creator: "C1"}, app)
-	
+
 	// Mint event
 	HandleEvent(ingestor.Event{Type: "mint", MintAddress: "M2", Creator: "C2"}, app)
 
 	// Trade event
 	HandleEvent(ingestor.Event{Type: "trade", MintAddress: "M3"}, app)
-	
+
 	// Unhandled type
 	HandleEvent(ingestor.Event{Type: "unknown"}, app)
 }

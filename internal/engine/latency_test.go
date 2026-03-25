@@ -10,7 +10,7 @@ func BenchmarkScorer_CalculateScore(b *testing.B) {
 	database, _ := db.InitDB(":memory:")
 	defer database.Conn.Close()
 	s := NewScorer(database)
-	
+
 	database.Conn.Exec("INSERT INTO creators (creator_address, success_count, is_gold) VALUES ('C1', 5, TRUE)")
 	database.Conn.Exec("INSERT INTO alpha_wallets (wallet_address) VALUES ('A1')")
 
