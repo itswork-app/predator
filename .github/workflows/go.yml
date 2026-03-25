@@ -1,0 +1,38 @@
+name: Go CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Set up Go
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+
+    - name: Run Formatting Check
+      run: go fmt ./... && git diff --exit-code
+
+    - name: Run Tests with Coverage
+      run: |
+        go test ./... -v -coverprofile=coverage.out
+        go tool cover -func=coverage.out
+
+    - name: Run Benchmarks
+      run: go test -bench=. ./internal/engine
+
+    - name: Check Coverage Threshold
+      run: |
+        COVERAGE=$(go tool cover -func=coverage.out | grep total | awk '{print $3}' | sed 's/%//' || echo 0)
+        echo "Total coverage: $COVERAGE%"
+        if [ "$COVERAGE" = "" ] || [ "$(echo "$COVERAGE < 90" | bc -l)" -eq 1 ]; then
+          echo "Coverage is below 90%"
+          exit 1
+        fi

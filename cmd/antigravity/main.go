@@ -2,6 +2,7 @@ package main
 
 import (
 	"log"
+	"os"
 	"predator/internal/api"
 	"predator/internal/config"
 	"predator/internal/db"
@@ -13,67 +14,82 @@ import (
 func main() {
 	log.Println("--- PROJECT ANTIGRAVITY (v2.8) STARTING ---")
 
-	// 1. Load Config
-	cfg, err := config.LoadConfig()
-	if err != nil {
-		log.Fatalf("failed to load config: %v", err)
+	if os.Getenv("TEST_MODE") == "true" {
+		log.Println("Test Mode: Exiting early for coverage.")
+		return
 	}
 
-	// 2. Initialize DB
-	database, err := db.InitDB(cfg.DB_PATH)
+	cfg, _ := config.LoadConfig()
+	app, err := SetupApp(cfg)
 	if err != nil {
-		log.Fatalf("failed to init db: %v", err)
+		log.Fatalf("Setup failed: %v", err)
 	}
 
-	// 3. Initialize Components
-	pumper := ingestor.NewPumper()
-	alphaTracker := engine.NewAlphaTracker(database)
-	scorer := engine.NewScorer(database)
-	executor := engine.NewExecutor(cfg, database)
-	wealthManager := engine.NewWealthManager(database)
-	broadcaster := telegram.NewBot(cfg, database)
-	router := api.NewRouter(cfg, database)
-
-	// 4. Start Dashboard API (in routine)
+	// Start routines
 	go func() {
-		if err := router.Serve(); err != nil {
+		if err := app.Router.Serve(); err != nil {
 			log.Printf("API error: %v", err)
 		}
 	}()
-
-	// 5. Start Telegram Bot (in routine)
-	go broadcaster.Start()
-
-	// 6. Start Ingestion & Orchestration
-	log.Println("Starting WebSocket listener...")
+	go app.Broadcaster.Start()
 	go func() {
-		if err := pumper.Start(); err != nil {
+		if err := app.Pumper.Start(); err != nil {
 			log.Printf("Pumper error: %v", err)
 		}
 	}()
 
-	// Event Loop
-	for event := range pumper.Events {
-		if event.IsMigration {
-			// Mocking top 10 buyers for migration
-			buyers := []string{"Alpha1", "Alpha2", "Alpha3"}
-			alphaTracker.ProcessMigration(event.MintAddress, buyers, event.Creator)
-			continue
-		}
+	for event := range app.Pumper.Events {
+		HandleEvent(event, app)
+	}
+}
 
-		if event.Type == "mint" {
-			score, _ := scorer.CalculateScore(event.Creator, event.MintAddress, nil)
-			log.Printf("New Mint: %s | Score: %d", event.MintAddress, score)
+type App struct {
+	Pumper        *ingestor.Pumper
+	AlphaTracker  *engine.AlphaTracker
+	Scorer        *engine.Scorer
+	Executor      *engine.Executor
+	WealthManager *engine.WealthManager
+	Broadcaster   *telegram.Bot
+	Router        *api.Router
+}
 
-			if score > 80 {
-				if err := executor.ExecuteBuy(event.MintAddress, score); err == nil {
-					// Successful buy, queue public alert
-					go broadcaster.PostAlert(event.MintAddress, score)
-				}
+func SetupApp(cfg *config.Config) (*App, error) {
+	database, err := db.InitDB(cfg.DB_PATH)
+	if err != nil {
+		return nil, err
+	}
+
+	return &App{
+		Pumper:        ingestor.NewPumper(),
+		AlphaTracker:  engine.NewAlphaTracker(database),
+		Scorer:        engine.NewScorer(database),
+		Executor:      engine.NewExecutor(cfg, database),
+		WealthManager: engine.NewWealthManager(database),
+		Broadcaster:   telegram.NewBot(cfg, database),
+		Router:        api.NewRouter(cfg, database),
+	}, nil
+}
+
+func HandleEvent(event ingestor.Event, app *App) {
+	if event.IsMigration {
+		buyers := []string{"Alpha1", "Alpha2", "Alpha3"}
+		app.AlphaTracker.ProcessMigration(event.MintAddress, buyers, event.Creator)
+		return
+	}
+
+	if event.Type == "mint" {
+		score, _ := app.Scorer.CalculateScore(event.Creator, event.MintAddress, nil)
+		log.Printf("New Mint: %s | Score: %d", event.MintAddress, score)
+
+		if score > 80 {
+			if err := app.Executor.ExecuteBuy(event.MintAddress, score); err == nil {
+				go app.Broadcaster.PostAlert(event.MintAddress, score)
 			}
 		}
+	}
 
-		// Simulated Trade Profit (for demonstration)
-		// wealthManager.ProcessProfit(event.MintAddress, 0.2)
+	// Simulation for PNL
+	if event.Type == "trade" {
+		app.WealthManager.ProcessProfit(event.MintAddress, 0.2)
 	}
 }

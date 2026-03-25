@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"predator/internal/config"
 	"predator/internal/db"
-	"strings"
 )
 
 type Router struct {
@@ -21,7 +20,7 @@ func NewRouter(cfg *config.Config, database *db.Database) *Router {
 func (r *Router) Serve() error {
 	http.HandleFunc("/v1/public-feed", r.PublicFeed)
 	http.HandleFunc("/v1/admin-stats", r.AdminStats)
-	
+
 	fmt.Println("Dashboard API listening on :8080")
 	return http.ListenAndServe(":8080", nil)
 }
