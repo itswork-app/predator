@@ -2,7 +2,7 @@ package engine
 
 import (
 	"database/sql"
-	"log"
+	"fmt"
 	"predator/internal/db"
 )
 
@@ -22,7 +22,7 @@ func (s *Scorer) CalculateScore(creatorAddress string, mintAddress string, curre
 	var successCount int
 	err := s.DB.Conn.QueryRow("SELECT is_gold, success_count FROM creators WHERE creator_address = ?", creatorAddress).Scan(&isGold, &successCount)
 	if err != nil && err != sql.ErrNoRows {
-		log.Printf("error querying creator %s: %v", creatorAddress, err)
+		return 0, fmt.Errorf("error querying creator: %w", err)
 	}
 
 	if isGold {

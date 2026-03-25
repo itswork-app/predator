@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"database/sql"
 	"log"
 	"predator/internal/db"
 )

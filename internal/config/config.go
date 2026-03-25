@@ -1,17 +1,17 @@
 package config
 
 import (
-	"os"
 	"github.com/joho/godotenv"
+	"os"
 )
 
 type Config struct {
-	RPC_URL         string
-	PRIVATE_KEY     string
-	ADMIN_KEY       string
-	TELEGRAM_TOKEN  string
-	OWNER_ID        string
-	DB_PATH         string
+	RPC_URL        string
+	PRIVATE_KEY    string
+	ADMIN_KEY      string
+	TELEGRAM_TOKEN string
+	OWNER_ID       string
+	DB_PATH        string
 }
 
 func LoadConfig() (*Config, error) {

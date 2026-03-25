@@ -30,7 +30,7 @@ func (e *Executor) ExecuteBuy(mintAddress string, score int) error {
 	}
 
 	log.Printf("Executing 0.1 SOL Buy for %s (Score: %d) via Jito Bundle", mintAddress, score)
-	
+
 	// Mock Jito Bundle execution
 	// In a real implementation, we would use a Solana client and Jito RPC
 	txHash := "H3...JitoTxHash"
@@ -42,7 +42,7 @@ func (e *Executor) ExecuteBuy(mintAddress string, score int) error {
 		VALUES (?, 0.1)
 	`, mintAddress)
 	if err != nil {
-		log.Printf("failed to save trade: %v", err)
+		return fmt.Errorf("failed to save trade: %w", err)
 	}
 
 	return nil
@@ -51,12 +51,12 @@ func (e *Executor) ExecuteBuy(mintAddress string, score int) error {
 func (e *Executor) CheckDrawdown() error {
 	var tradingCapital float64
 	var cumulativePNL float64
-	
+
 	err := e.DB.Conn.QueryRow("SELECT value FROM system_stats WHERE key = 'trading_capital'").Scan(&tradingCapital)
 	if err != nil {
 		return err
 	}
-	
+
 	err = e.DB.Conn.QueryRow("SELECT value FROM system_stats WHERE key = 'cumulative_pnl'").Scan(&cumulativePNL)
 	if err != nil {
 		return err

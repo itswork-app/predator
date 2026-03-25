@@ -41,7 +41,7 @@ func (wm *WealthManager) ProcessProfit(mintAddress string, profit float64) {
 	_, _ = tx.Exec("UPDATE system_stats SET value = value + ? WHERE key = 'daily_reserve'", toReserve)
 	_, _ = tx.Exec("UPDATE system_stats SET value = value + ? WHERE key = 'trading_capital'", toCapital)
 	_, _ = tx.Exec("UPDATE system_stats SET value = value + ? WHERE key = 'cumulative_pnl'", profit)
-	
+
 	_, _ = tx.Exec("UPDATE trades SET sell_price_sol = buy_price_sol + ?, profit_sol = ? WHERE mint_address = ?", profit, profit, mintAddress)
 
 	if err := tx.Commit(); err != nil {
