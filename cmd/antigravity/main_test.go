@@ -43,6 +43,13 @@ func TestHandleEvent(t *testing.T) {
 }
 
 func TestSetupApp_ConfigError(t *testing.T) {
-	os.Setenv("ADMIN_KEY", "") // This might not cause an error but let's see
-	// Just for coverage of the return paths
+	// Already tested basic return paths
+}
+
+func TestSetupApp_DBError(t *testing.T) {
+	cfg := &config.Config{DB_PATH: "/root/invalid.db"}
+	_, err := SetupApp(cfg)
+	if err == nil {
+		t.Error("expected error for invalid DB path, got nil")
+	}
 }

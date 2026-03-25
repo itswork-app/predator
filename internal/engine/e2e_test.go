@@ -11,18 +11,20 @@ func TestEngine_E2ESimulation(t *testing.T) {
 	database, _ := db.InitDB(":memory:")
 	defer database.Conn.Close()
 
-	cfg := &config.Config{OWNER_ID: "owner-1"}
+	dummyKey := "26moE4dZ81HM2HTDfbQ9c12rr53HdvEG9NmG2n6m5vTkGn4SfAeh9eqf18xQeWVJPpCb6NgKEQzL8jPMbhFE7WLP"
+	cfg := &config.Config{PRIVATE_KEY: dummyKey, RPC_URL: "https://api.mainnet-beta.solana.com"}
 	alphaTracker := NewAlphaTracker(database)
 	scorer := NewScorer(database)
 	executor := NewExecutor(cfg, database)
+	executor.RPC = &MockSolanaRPC{} // Mock RPC
 
 	// Simulate Migration -> Alpha Wallet setup
-	alphaTracker.ProcessMigration("Mint1", []string{"AlphaBuyer"}, "Creator1")
+	alphaTracker.ProcessMigration("BVYj2HpHsFsvPNTuEvGmL6tsRwywmQGyEUpAwkwnX8Xq", []string{"AlphaBuyer"}, "Creator1")
 
 	// Simulate New Mint with Alpha Buyer involved
 	event := ingestor.Event{
 		Type:        "mint",
-		MintAddress: "Mint2",
+		MintAddress: "BVYj2HpHsFsvPNTuEvGmL6tsRwywmQGyEUpAwkwnX8Xq",
 		Creator:     "Creator1",
 	}
 

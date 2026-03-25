@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"log"
 	"os"
 	"predator/internal/api"
@@ -19,10 +20,19 @@ func main() {
 		return
 	}
 
-	cfg, _ := config.LoadConfig()
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		log.Fatalf("CRITICAL: FAILED TO LOAD CONFIG: %v", err)
+	}
+
+	// Strict Private Key Check
+	if cfg.PRIVATE_KEY == "" || cfg.PRIVATE_KEY == "YourPrivateKeyHere" {
+		log.Fatal("CRITICAL ERROR: PRIVATE_KEY is missing or default. Bot cannot run blind.")
+	}
+
 	app, err := SetupApp(cfg)
 	if err != nil {
-		log.Fatalf("Setup failed: %v", err)
+		log.Fatalf("CRITICAL: Setup failed: %v", err)
 	}
 
 	// Start routines
@@ -56,7 +66,7 @@ type App struct {
 func SetupApp(cfg *config.Config) (*App, error) {
 	database, err := db.InitDB(cfg.DB_PATH)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("database initialization failed: %w", err)
 	}
 
 	return &App{
@@ -81,7 +91,7 @@ func HandleEvent(event ingestor.Event, app *App) {
 		score, _ := app.Scorer.CalculateScore(event.Creator, event.MintAddress, nil)
 		log.Printf("New Mint: %s | Score: %d", event.MintAddress, score)
 
-		if score > 80 {
+		if score > 70 {
 			if err := app.Executor.ExecuteBuy(event.MintAddress, score); err == nil {
 				go app.Broadcaster.PostAlert(event.MintAddress, score)
 			}

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"predator/internal/config"
@@ -11,6 +12,12 @@ import (
 func TestRouter_PublicFeed(t *testing.T) {
 	database, _ := db.InitDB(":memory:")
 	defer database.Conn.Close()
+
+	// Add test data
+	database.Conn.Exec("INSERT INTO trades (mint_address, score) VALUES ('Addr123456789', 85)")
+	database.Conn.Exec("INSERT INTO trades (mint_address, score) VALUES ('Short', 75)")
+	database.Conn.Exec("INSERT INTO trades (mint_address, score) VALUES ('Excluded', 60)")
+
 	cfg := &config.Config{}
 	r := NewRouter(cfg, database)
 
@@ -22,6 +29,13 @@ func TestRouter_PublicFeed(t *testing.T) {
 
 	if status := rr.Code; status != http.StatusOK {
 		t.Errorf("handler returned wrong status code: got %v want %v", status, http.StatusOK)
+	}
+
+	// Verify content
+	var tokens []map[string]interface{}
+	json.Unmarshal(rr.Body.Bytes(), &tokens)
+	if len(tokens) != 2 {
+		t.Errorf("expected 2 tokens > 70, got %d", len(tokens))
 	}
 }
 

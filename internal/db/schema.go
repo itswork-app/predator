@@ -46,6 +46,7 @@ func createTables(db *sql.DB) error {
 			buy_price_sol REAL,
 			sell_price_sol REAL,
 			profit_sol REAL,
+			score REAL,
 			timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 		);`,
 		`CREATE TABLE IF NOT EXISTS system_stats (

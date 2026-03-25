@@ -3,6 +3,7 @@ package api
 import (
 	"encoding/json"
 	"fmt"
+	"log"
 	"net/http"
 	"predator/internal/config"
 	"predator/internal/db"
@@ -26,10 +27,34 @@ func (r *Router) Serve() error {
 }
 
 func (r *Router) PublicFeed(w http.ResponseWriter, req *http.Request) {
-	// In a real app, this would query the DB for recently scored tokens
-	tokens := []map[string]interface{}{
-		{"mint": mask("Abc12dEfG345HiJkLmNoPqRsTuVwXyZ"), "score": 85},
-		{"mint": mask("XyZ987Abc654Def321Ghi098Jkl765"), "score": 72},
+	var tokens []map[string]interface{}
+	rows, err := r.DB.Conn.Query(`
+		SELECT mint_address, score 
+		FROM trades 
+		WHERE score > 70 
+		ORDER BY timestamp DESC 
+		LIMIT 10
+	`)
+	if err != nil {
+		log.Printf("Error fetching public feed: %v", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var mint string
+		var score float64
+		if err := rows.Scan(&mint, &score); err == nil {
+			tokens = append(tokens, map[string]interface{}{
+				"mint":  mask(mint),
+				"score": score,
+			})
+		}
+	}
+
+	if tokens == nil {
+		tokens = []map[string]interface{}{}
 	}
 
 	w.Header().Set("Content-Type", "application/json")
@@ -43,15 +68,19 @@ func (r *Router) AdminStats(w http.ResponseWriter, req *http.Request) {
 	}
 
 	stats := make(map[string]float64)
-	rows, err := r.DB.Conn.Query("SELECT key, value FROM system_stats")
-	if err == nil {
-		defer rows.Close()
-		for rows.Next() {
-			var k string
-			var v float64
-			if err := rows.Scan(&k, &v); err == nil {
-				stats[k] = v
-			}
+	rows, err := r.DB.Conn.Query("SELECT key, value FROM system_stats WHERE key IN ('trading_capital', 'daily_reserve', 'cumulative_pnl')")
+	if err != nil {
+		log.Printf("Error fetching admin stats: %v", err)
+		http.Error(w, "Database error", http.StatusInternalServerError)
+		return
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var k string
+		var v float64
+		if err := rows.Scan(&k, &v); err == nil {
+			stats[k] = v
 		}
 	}
 

@@ -26,7 +26,7 @@ func (b *Bot) PostAlert(mintAddress string, score int) {
 	log.Printf("Queuing Public Alert for %s. Waiting 5 seconds for Exit Liquidity...", mintAddress)
 	time.Sleep(5 * time.Second)
 
-	alert := fmt.Sprintf("🚀 FREE ALPHA ALERT\nMint: %s\nConfidence Score: %d", mintAddress, score)
+	alert := fmt.Sprintf("🚀 FREE ALPHA ALERT\nMint: %s\nConfidence Score: %d\n\n📊 Track live on Dashboard:\nhttps://predator-alpha.vercel.app", mintAddress, score)
 	log.Printf("TELEGRAM PUBLIC CHANNEL: %s", alert)
 	// In a real app, use a Telegram library to send the message
 }
